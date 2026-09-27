@@ -1,0 +1,18 @@
+{
+  "name": "SyncNotes",
+  "short_name": "SyncNotes",
+  "description": "Çevrimdışı çalışan ve cihazlar arasında güvenilir eşitlenen notlar.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1e2f50",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

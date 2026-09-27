@@ -62,16 +62,22 @@ Gereksinim: Node.js 22.13 veya üzeri.
 
 ~~~bash
 npm install
-npm run db:generate
+npm run build
+npx wrangler d1 execute DB --config dist/server/wrangler.json --local --persist-to .wrangler/state --file drizzle/0000_handy_frightful_four.sql
 npm run dev
 ~~~
+
+Yerel adres: http://localhost:5173. İlk girişte geliştirme oturumu için “ChatGPT ile giriş yap” bağlantısını kullan. Yerel kimlik yalnızca geliştirme sunucusunda kullanılır. Üretim kimlik doğrulaması Sites platformuna bağlıdır; farklı bir sunucuya taşırken güvenilir bir oturum sağlayıcısı bağlanmalıdır. Geliştirme modunda service worker devre dışıdır; çevrimdışı açılış üretim sürümünde kullanılabilir.
 
 Üretim derlemesi ve testler:
 
 ~~~bash
 npm test
+npx tsc --noEmit
 npm run build
 ~~~
+
+Geliştirme sunucusu açıkken `node tests/api.integration.mjs` çalıştırılabilir. Bu test kimliksiz/sahte başlıklı isteği, yinelenen işlem teslimini, eski sürüm çakışmasını, tombstone korumasını, geri getirmeyi ve geçmişi denetler. Kendi benzersiz test notunu üretir ve sonunda çöp kutusuna taşır.
 
 ## Proje yapısı
 

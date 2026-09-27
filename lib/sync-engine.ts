@@ -1,14 +1,12 @@
 "use client";
 
 import {
-  getLocalNote,
+  applySyncResponse,
   listOperations,
   noteKey,
   postponeOperations,
   putLocalNote,
-  putLocalNotes,
-  queueOperation,
-  removeOperations,
+  saveDraft,
 } from "./client-db";
 import type { LocalNote, NoteSnapshot, PendingOperation, SyncResponse } from "./sync-types";
 
@@ -33,8 +31,7 @@ export async function saveLocalChange(args: {
     deletedAt: args.action === "delete" ? now : args.action === "restore" ? null : args.note.deletedAt,
     dirty: true,
   };
-  await putLocalNote(local);
-  await queueOperation({
+  await saveDraft(local, {
     id: newId("op"),
     ownerId: args.ownerId,
     deviceId: args.deviceId,
@@ -60,9 +57,20 @@ function fromServer(ownerId: string, deviceId: string, note: NoteSnapshot): Loca
   };
 }
 
-export async function synchronize(ownerId: string, deviceId: string): Promise<SyncResponse> {
+const activeSyncs = new Map<string, Promise<SyncResponse>>();
+
+export function synchronize(ownerId: string, deviceId: string): Promise<SyncResponse> {
+  const key = JSON.stringify([ownerId, deviceId]);
+  const active = activeSyncs.get(key);
+  if (active) return active;
+  const task = synchronizeOnce(ownerId, deviceId).finally(() => activeSyncs.delete(key));
+  activeSyncs.set(key, task);
+  return task;
+}
+
+async function synchronizeOnce(ownerId: string, deviceId: string): Promise<SyncResponse> {
   const pending = await listOperations(ownerId, deviceId);
-  const due = pending.filter((operation) => operation.nextAttemptAt <= Date.now());
+  const due = pending.filter((operation) => operation.nextAttemptAt <= Date.now()).slice(0, 100);
 
   try {
     const response = await fetch("/api/sync", {
@@ -76,33 +84,7 @@ export async function synchronize(ownerId: string, deviceId: string): Promise<Sy
     if (!response.ok) throw new Error(`Eşitleme başarısız (${response.status}).`);
     const data = (await response.json()) as SyncResponse;
 
-    for (const result of data.results) {
-      if (result.status === "applied") {
-        await putLocalNote(fromServer(ownerId, deviceId, result.note));
-      } else {
-        const local = await getLocalNote(ownerId, deviceId, result.noteId);
-        if (local) {
-          await putLocalNote({
-            ...local,
-            dirty: false,
-            conflict: {
-              local: { title: local.title, content: local.content, updatedAt: local.updatedAt },
-              server: result.server,
-            },
-          });
-        }
-      }
-    }
-    await removeOperations(data.results.map((result) => result.operationId));
-
-    const merged: LocalNote[] = [];
-    for (const remote of data.notes) {
-      const local = await getLocalNote(ownerId, deviceId, remote.id);
-      if (!local || (!local.dirty && !local.conflict && remote.version >= local.version)) {
-        merged.push(fromServer(ownerId, deviceId, remote));
-      }
-    }
-    await putLocalNotes(merged);
+    await applySyncResponse(ownerId, deviceId, data);
     return data;
   } catch (error) {
     await postponeOperations(due);

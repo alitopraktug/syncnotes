@@ -200,7 +200,12 @@ export function SyncNotesApp({ user }: { user: User }) {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     const interval = window.setInterval(() => void backgroundSync(), 15_000);
-    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");
+    if ("serviceWorker" in navigator) {
+      // On localhost the worker retires the old cache and unregisters itself.
+      void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
+        toast.info("Çevrimdışı açılış hazırlanamadı; notların cihazda saklanmaya devam ediyor.");
+      });
+    }
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
@@ -218,19 +223,25 @@ export function SyncNotesApp({ user }: { user: User }) {
 
   function scheduleSave(next: LocalNote) {
     setNotes((current) => current.map((note) => (note.id === next.id ? { ...next, dirty: true } : note)));
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      void (async () => {
+    // Save immediately; only debounce the network request. Switching notes must
+    // never cancel another note's pending disk write.
+    void (async () => {
+      try {
         await saveLocalChange({
           ownerId: user.userId,
           deviceId,
           note: next,
           action: next.version === 0 ? "create" : "update",
         });
-        await refreshLocal();
-        if (navigator.onLine) void syncNow(deviceId, true);
-      })();
-    }, 500);
+        setPendingCount((await listOperations(user.userId, deviceId)).length);
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => {
+          if (navigator.onLine) void syncNow(deviceId, true);
+        }, 500);
+      } catch {
+        toast.error("Cihaza kaydedilemedi. Metnini kopyalayarak koru ve depolama alanını kontrol et.");
+      }
+    })();
   }
 
   async function createNote(initialTitle = "Başlıksız not", initialContent = "") {

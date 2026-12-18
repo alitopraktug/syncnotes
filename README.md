@@ -1,5 +1,7 @@
 # SyncNotes
 
+> **In English:** An offline-first notes app. Writes go to IndexedDB first, then sync through a durable queue with idempotent operations, optimistic version checks, explicit conflict resolution, tombstone deletes and version history.
+
 İnternet bağlantısı olmasa da çalışan, bağlantı geri geldiğinde değişiklikleri güvenilir biçimde eşitleyen düz metin not uygulaması. Proje yalnızca arayüzü değil; yerel veri tabanı, bekleyen işlem kuyruğu, iyimser sürüm kontrolü, idempotent yeniden deneme, tombstone silme, açık çakışma çözümü ve sürüm geçmişini birlikte ele alır.
 
 ## Öne çıkanlar

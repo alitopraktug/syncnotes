@@ -84,7 +84,7 @@ Geliştirme sunucusu açıkken `node tests/api.integration.mjs` çalıştırıla
 ## Proje yapısı
 
 - components/syncnotes-app.tsx — ana not deneyimi, geçmiş ve çakışma çözümü
-- components/sync-demo.tsx — iki cihaz mülakat demosu
+- components/sync-demo.tsx — iki cihaz demosu
 - lib/client-db.ts — IndexedDB veri ve işlem kuyruğu
 - lib/sync-engine.ts — eşitleme, yeniden deneme ve yerel/sunucu birleştirme
 - app/api/sync/route.ts — idempotent D1 senkronizasyon uç noktası
